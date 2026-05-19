@@ -1,0 +1,38 @@
+# Context Living — Update Mapping
+
+> **Não raciocine; consulte.** Tabela canônica de "o que mudou no código →
+> atualizar onde no vault". Importada via `@import` em `CLAUDE.md`.
+>
+> A skill `/living-context` adapta esta tabela ao tipo de projeto detectado
+> na Fase 1. Edite manualmente se sua estrutura desviar.
+
+## Tabela de mapping
+
+| Tipo de mudança no código                       | Atualizar no vault                                                       |
+|-------------------------------------------------|--------------------------------------------------------------------------|
+| Nova rota HTTP / endpoint / RPC                 | `<DOMAIN>/modules.md` + `.claude/instructions/entry-points.md`           |
+| Mudança de signature pública (export, interface)| `<DOMAIN>/modules.md` + `glossary.md` (se nome mudou)                    |
+| Migração de schema DB                           | criar ADR + `<DOMAIN>/environment.md` + `glossary.md` (se renomeou)      |
+| Novo modelo / entidade de domínio               | `<DOMAIN>/overview.md` + `glossary.md`                                   |
+| Novo feature flag                               | `activeContext.md` + ADR (se decisão arquitetural)                       |
+| Mudança em variável de ambiente                 | `<DOMAIN>/environment.md`                                                |
+| Decisão arquitetural (qualquer)                 | criar `adrs/NNNN-<slug>.md` + `activeContext.md` (registrar)             |
+| Troca de lib core (ex: ORM, framework, runtime) | criar ADR + atualizar `tour.md` (stack table)                            |
+| Renomeação de identificador público             | `glossary.md` + grep no vault e atualizar refs `path:line`               |
+| Bug que revelou gotcha não documentado          | `activeContext.md` (seção "Gotchas vivos") + entry no changelog          |
+| Mudança em comando de build / deploy            | `runbooks/deploy.md` + `<DOMAIN>/environment.md`                         |
+| Mudança em estrutura de testes                  | `<DOMAIN>/quality.md`                                                    |
+| Novo subdomínio / módulo cross-cutting          | criar `<NEW-DOMAIN>/overview.md` + atualizar `CONTEXT.md` (tree + table) |
+| Workaround temporário (TODO/FIXME com prazo)    | `activeContext.md` (seção "Gotchas vivos") com data esperada de remoção  |
+| Promoção de gotcha para padrão estabelecido     | criar ADR + remover de `activeContext.md`                                |
+
+## Regra de ouro
+
+**Atualize JUNTO com a mudança de código, não depois.** O hábito "vou atualizar amanhã" é o que faz o vault virar mentira gradualmente.
+
+## Quando NÃO atualizar
+
+- Formatação, lint, rename interno sem export
+- Testes sem mudar lógica de produção
+- Bump de lockfile sem breaking change
+- Comentários, typos, ajustes cosméticos

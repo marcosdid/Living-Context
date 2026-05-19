@@ -1,0 +1,42 @@
+# Entry Points — onde encontrar X no código
+
+> **Mapa "responsabilidade → arquivo/módulo".** Importado via `@import` em
+> `CLAUDE.md`. Difere de `CONTEXT.md`: lá é "qual arquivo do vault ler",
+> aqui é "qual arquivo do CÓDIGO tocar".
+
+> _A skill `/living-context` semeia esta tabela com base nos domínios
+> detectados na Fase 1. Edite manualmente conforme o projeto evolui._
+
+## <Domain 1>
+
+| Responsabilidade                  | Arquivo / módulo                  |
+|-----------------------------------|-----------------------------------|
+| Roteamento HTTP                   | `<path>`                          |
+| Autenticação / autorização        | `<path>`                          |
+| Modelo de dados                   | `<path>`                          |
+| Acesso ao banco                   | `<path>`                          |
+| Lógica de domínio                 | `<path>`                          |
+| Erros / exceptions                | `<path>`                          |
+| Logging / observabilidade         | `<path>`                          |
+
+## <Domain 2>
+
+| Responsabilidade                  | Arquivo / módulo                  |
+|-----------------------------------|-----------------------------------|
+| <responsabilidade>                | `<path>`                          |
+
+## Infraestrutura / Config
+
+| Coisa                             | Arquivo                           |
+|-----------------------------------|-----------------------------------|
+| Env vars / .env de exemplo        | `<path>`                          |
+| Build config                      | `<path>`                          |
+| CI/CD                             | `<path>`                          |
+| Deploy scripts                    | `<path>`                          |
+| Migrations DB                     | `<path>`                          |
+
+## Quando atualizar este arquivo
+
+- Movi um arquivo "ponto de entrada" para outro lugar
+- Adicionei nova responsabilidade que merece linha na tabela
+- Removi responsabilidade obsoleta
