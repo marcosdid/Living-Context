@@ -1,251 +1,215 @@
 ---
 name: living-context
-description: >
-  Create and maintain a living context vault for any project — an evolving documentation system
-  that stays synchronized with code changes. Use this skill when the user asks to set up project
-  context, create documentation structure, initialize a context vault, or mentions "living context",
-  "context vault", "project documentation setup", "context-v2", or "living docs". Also trigger when
-  the user wants to organize project knowledge, set up an Obsidian vault for a project, or create
-  a self-maintaining documentation system. Also trigger for: "set up project documentation",
-  "create context vault", "initialize living docs", "document this project", "set up knowledge base",
-  "create project docs", "set up living documentation". Works for ANY project type — backend,
-  frontend, fullstack, data science, mobile, infrastructure, monorepo, or any other.
-  NOTE: If a `context/` directory already exists in the project, do NOT run this skill —
-  instead, suggest the user run /update-context or /context-status.
+description: Use when the user wants to "create a living context", "set up project documentation as a living vault", "configure context-v2", "crie um living context", "configure a memória do projeto", "second brain do projeto", or any variant. Creates a context/ vault with CONTEXT.md (intent index), activeContext.md (always-present current state), ADRs, runbooks, glossary, and domain folders. Installs a Living Context block in CLAUDE.md plus .claude/instructions and .claude/rules for deterministic auto-load. Optionally installs fail-open hooks for SessionStart/PreCompact auto-injection. Use this skill BEFORE editing code on a new project that lacks any context/ vault.
 ---
 
-# Living Context — Self-Maintaining Project Knowledge Vault
+# Living Context v2 — Create
 
-A living context vault is a structured documentation system that evolves alongside your codebase. Unlike static docs that rot, this system enforces maintenance through CLAUDE.md rules — every significant code change triggers mandatory context updates.
+## What this skill does
 
-The vault uses Obsidian-flavored Markdown (frontmatter, wikilinks `[[]]`, callouts `> [!type]`) but works with any Markdown reader.
+Scaffolds a complete living-context vault and installs the v2 contract in the user's project. Three coordinated artifacts:
 
-## Core Principles
+1. **Vault** (`context/`) — markdown documentation in PT-BR (default).
+2. **Contract** (`CLAUDE.md` block + `.claude/instructions/*`) — rules Claude reads.
+3. **Enforcement** (`.claude/hooks/*` — optional) — fail-open scripts injecting vault content automatically.
 
-1. **The context is alive** — it's updated with every significant code change, not written once and forgotten
-2. **The CLAUDE.md enforces maintenance** — AI assistants are instructed to update the vault after modifications
-3. **Cross-referencing is key** — changelog, evolution, decisions, and features all link to each other
-4. **Adapted to the project** — the structure reflects YOUR project's domains, not a rigid template
+## Guard (refuse and redirect)
 
-## How to Use This Skill
+If `context/` exists OR the CLAUDE.md `<!-- BEGIN: Living Context ... -->` marker exists, STOP. Tell the user:
 
-### Phase 1: Discover the Project
+> "Already initialized. Use `/update-context` to sync changes or `/context-status` to audit."
 
-Before creating anything, understand the project:
+## When to use
 
-1. **Read the codebase** — explore the directory structure, package files, configs
-2. **Identify domains** — what are the main areas of the project? (e.g., API, UI, data pipeline, infra)
-3. **Identify the stack** — what languages, frameworks, tools, and services are used?
-4. **Identify existing docs** — is there a README? Existing docs? CLAUDE.md?
-5. **Ask the user** about the project's goals, team context, and what documentation matters most
+Trigger phrases (auto-detection via `description:` above): "living context", "context vault", "second brain", "set up project documentation", "crie um living context", "configure a memória do projeto", "context-v2".
 
-### Phase 2: Create the Vault Structure
+Manual: `/living-context` slash command.
 
-Create a `context/` directory (or `context-v2/` if there's a legacy version) at the project root.
+## Phase 1 — Discovery + decisions
 
-#### Required Files (every project)
+1. **Scan the project root.** Read top-level files: `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pubspec.yaml`, `Gemfile`, `composer.json`, `mix.exs`, `*.csproj`, `pom.xml`, `build.gradle`, plus `README.md` if present. Do NOT recursively scan source code in this phase — stay shallow.
 
-```
-context/
-├── HOME.md                  # Entry point — project overview + navigation
-├── changelog.md             # Master changelog of all significant changes
-└── .obsidian/               # Obsidian config (optional, for vault users)
-    ├── app.json
-    └── core-plugins.json
-```
+2. **Detect project type heuristically:**
+   - `next.config.*` or `app/` + `package.json` with `next` dep → **Web fullstack** (Next.js)
+   - `package.json` with NestJS / Express / Fastify dep + no `app/` dir → **Backend API** (Node)
+   - `pyproject.toml` with FastAPI / Django dep → **Backend API** (Python)
+   - `pubspec.yaml` OR `ios/Runner.xcodeproj` → **Mobile** (Flutter / iOS)
+   - `package.json` with `react-native` → **Mobile** (RN)
+   - `cli/` directory or `bin/` entry in `package.json` → **CLI / Lib / Plugin**
+   - `pipelines/`, `dags/`, `dbt_project.yml`, `airflow.cfg` → **Data pipeline**
+   - Else: **Custom** (will ask user explicitly)
 
-#### Domain Folders (adapted per project)
+3. **Detect monorepo:**
+   - Presence of `pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `lerna.json`, or `workspaces` field in root `package.json` → flag as monorepo.
 
-Create numbered folders for each domain area identified in Phase 1. Examples:
+4. **Use `AskUserQuestion` to confirm 4 decisions:**
 
-**Fullstack web app:**
-```
-├── 01-backend/
-├── 02-frontend/
-├── 03-domain/
-└── 04-features/
-```
+   **Q1 — Tipo de projeto.** Options based on detection (always include "Custom (eu defino)" as fallback).
 
-**Data science project:**
-```
-├── 01-data-pipeline/
-├── 02-models/
-├── 03-experiments/
-└── 04-results/
-```
+   **Q2 — Domínios principais.** Based on detected folders (e.g., `backend/`, `frontend/`, `mobile/`). Allow multiSelect. Suggest 2-4 domains. Fallback to project-type defaults from spec Section 5.
 
-**Mobile app:**
-```
-├── 01-app/
-├── 02-api/
-├── 03-domain/
-└── 04-releases/
-```
+   **Q3 — Idioma do vault.** Two options: "PT-BR (default)" and "English". No detection — ask explicitly.
 
-**Infrastructure/DevOps:**
-```
-├── 01-architecture/
-├── 02-services/
-├── 03-deployments/
-└── 04-runbooks/
-```
+   **Q4 — Instalar hooks de injeção automática?** Three options:
+   - "Sim (recomendado) — auto-wire em .claude/settings.json"
+   - "Não — gerar .claude/settings.example.json para ativar depois"
+   - "Mostrar mais detalhes antes de decidir" (if chosen, print description from spec Section 8 then re-ask)
 
-**Monorepo:**
-```
-├── 01-package-a/
-├── 02-package-b/
-├── 03-shared/
-└── 04-features/
-```
+   **If monorepo detected, add Q5:**
 
-Each domain folder should contain these files (adapted to context):
+   **Q5 — Estrutura do vault em monorepo.** Two options:
+   - "Vault unificado no root" (recommended for shared-context monorepos)
+   - "Vault por sub-projeto + 1 vault root para cross-cutting"
 
-| File | Purpose |
-|------|---------|
-| `estrutura.md` (or `structure.md`) | Folder layout, conventions, stack details |
-| `evolucao.md` (or `evolution.md`) | Chronological history of changes in this domain |
-| `decisoes.md` (or `decisions.md`) | Architecture Decision Records (ADRs) |
+5. **Print scaffold plan.** Show the user (do NOT write any files yet):
+   - Detected project type, domains, language, hook decision
+   - List of files about to be created (use the inventory from spec Section 9.3 / templates.md numbering)
+   - Ask: "Confirma? [s/n]"
 
-Additional domain-specific files as needed (e.g., `api.md`, `data-models.md`, `design-system.md`, `routes.md`, `business-rules.md`, `auth.md`).
+6. **Stop if user says no.** Offer to re-run with different decisions.
 
-#### Features/Status Tracking
+## Phase 2 — Scaffold
 
-Always include a features or status tracking file:
-- `XX-features/features.md` — checklist of implemented and planned features
+Create the skeleton. Files start empty (with frontmatter and section headers only); content is seeded in Phase 3.
 
-### Phase 3: Write the Content
+1. **Create directories:**
+   ```
+   context/
+   context/adrs/
+   context/adrs/archived/
+   context/runbooks/
+   context/diagrams/
+   .claude/
+   .claude/instructions/
+   .claude/rules/
+   ```
+   Plus, for each domain chosen in Q2, create `context/<domain>/` and `.claude/rules/<domain>/`.
 
-Read `references/templates.md` for the exact templates to use for each file type. Key rules:
+2. **Create empty placeholder files** with section headers only:
+   - `context/CONTEXT.md` — title + empty "Quero / Vou em" table
+   - `context/activeContext.md` — 4 section headers
+   - `context/tour.md` — title + empty stack table
+   - `context/glossary.md` — title + empty 4-col table
+   - `context/changelog.md` — title only
+   - `context/adrs/README.md` — title + status legend + empty ADR index
+   - `context/runbooks/README.md` — title + empty runbook table
+   - `context/diagrams/system-overview.md` — mermaid skeleton
+   - For each domain: `context/<domain>/{overview,modules,environment,quality}.md`
 
-#### HOME.md
-- Title with project name
-- `> [!important] Vault vivo` callout explaining the vault is alive
-- Navigation organized by domain with wikilinks
-- Stack summary table
-- Quick links to key resources
+3. **Verify directory tree** matches the structure in spec Section 5. Use `find context/ -type f | sort`.
 
-#### changelog.md
-- Each entry: `## [YYYY-MM-DD] Type: Description`
-- Types: Feature | Bugfix | Refactor | UI/UX | Infrastructure | Documentation (adapt to project language)
-- Each entry must include: affected files and what changed + why
+## Phase 3 — Seed content
 
-#### Domain evolution files
-- Same date format as changelog but domain-specific detail
-- References to related ADRs via wikilinks: `[[decisions#AD-001]]`
+Read `references/templates.md` for exact format strings. For each file, replace placeholders with detected/derived content.
 
-#### Architecture Decision Records (ADRs)
-- Numbered: AD-001, AD-002, etc.
-- Each includes: Date, Context, Decision, Consequence
-- Use callouts for warnings and important notes
+1. **`tour.md`** — extract product description from README.md (first paragraph), stack from package.json dependencies (top 5 by relevance), onboarding from README "Getting Started" or "Installation" section.
 
-#### Structure files
-- Stack table
-- Folder structure with descriptions
-- Conventions section with `> [!tip]` callout
-- Commands (build, test, lint, deploy)
-- Environment variables
+2. **`glossary.md`** — scan source files for top ~30 identifiers by frequency, using regex over `.ts`, `.tsx`, `.js`, `.jsx`, `.py`, `.go`, `.rs`, `.kt`, `.swift`:
+   - Patterns: `export class`, `export function`, `export const`, `^interface`, `^type`, `def `, `class `, `func `, `pub fn`, `public class`
+   - Ignore: `*_test.*`, `*.spec.*`, `node_modules/`, `dist/`, `build/`, `.next/`, `__pycache__/`
+   - Output: PT-BR column blank (user fills), EN column = identifier as-is or kebab-cased, Identifier column = actual name + `path/file:line`, Definition blank.
 
-### Phase 4: Configure CLAUDE.md Maintenance Rules
+3. **`<domain>/overview.md`** — for each domain, list top-level subdirs and key files. 1-2 sentences each, derived from file/directory names. Leave "Propósito" and "Boundaries" with TODO markers for user to fill.
 
-This is the **most critical step** — without maintenance rules, the vault dies.
+4. **First ADR (if applicable)** — if codebase shows ONE strongly implicit architectural decision (e.g., monorepo with workspaces, custom auth instead of OAuth, NoSQL chosen over SQL despite relational data), create `adrs/0001-<slug>.md` from template 7, marked `🟡 Partial`, with Context filled and Decision as a TODO ("Document the rationale that led to this choice").
 
-Add the following section to the project's CLAUDE.md (create it if it doesn't exist). Adapt the paths and domain names to match the vault structure you created:
+5. **`activeContext.md`** — seed with:
+   ```markdown
+   ## Em foco agora
+   - [ ] Onboarding do living context vault (esta sessão)
+   - [ ] Completar TODOs em tour.md, glossary.md, <domain>/overview.md
 
-```markdown
-## Living Context — Vault as Second Brain
+   ## Decisões recentes (últimos 7 dias)
+   _Nenhuma decisão registrada ainda._
 
-The `context/` vault is your **second brain** for this project. It is the authoritative source
-of knowledge about architecture, decisions, history, and current state. You — the AI — know less
-about this project without it. Future sessions and future developers depend on it being accurate.
+   ## Gotchas vivos
+   _Nenhum gotcha registrado ainda._
 
-> [!important] Two hard rules — no exceptions
->
-> **RULE 1 — Read before working:** Before starting any non-trivial task, read `context/HOME.md`.
-> If working in a specific domain, also read that domain's `estrutura.md` and `evolucao.md`.
-> Do this even if you think you already know the project. The vault may have changed.
->
-> **RULE 2 — Write after changing:** After any significant code change, update the vault.
-> This is not optional. Skipping this degrades the vault for every session that comes after.
+   ## Próximas etapas
+   1. Revisar e preencher TODOs deixados nesta sessão.
+   2. Criar primeira ADR documentando uma decisão arquitetural recente.
+   3. Adicionar runbook para "rodar localmente" e "deploy".
+   ```
 
-### What counts as a significant change (triggers RULE 2)
+6. **`runbooks/README.md`** — list any runbook stubs created (initially just `add-feature.md` from template 8).
 
-Update the vault after: new or deleted source files, changed function signatures or API contracts,
-schema/model changes, new dependencies, config changes that affect behavior.
+7. **`adrs/README.md`** — empty ADR index table (or with 0001 if seeded in step 4).
 
-Skip for: formatting fixes, comment edits, test fixture changes, lockfile updates.
+## Phase 4 — Contract installation
 
-### Update checklist (RULE 2 procedure)
+Install the contract in CLAUDE.md and in `.claude/instructions/`.
 
-1. Update `context/changelog.md`:
-   - Date: `[YYYY-MM-DD]`
-   - Type: Feature | Bugfix | Refactor | UI/UX | Infrastructure | Documentation
-   - Affected files
-   - What changed and why
+1. **Insert Living Context block in CLAUDE.md:**
+   - If `CLAUDE.md` doesn't exist: create with header `# CLAUDE.md\n\nThis file provides guidance to Claude Code when working with this project.\n\n` + the Living Context block (template 11 from references/templates.md).
+   - If `CLAUDE.md` exists without the `<!-- BEGIN: Living Context -->` marker: read the file, locate position after `## Project Overview` heading (or end of frontmatter, or top of file if neither exists), insert block.
+   - If marker exists: replace content between markers (idempotent update path — relevant for `/update-context` later, but living-context's Guard should have already refused).
+   - Markers to use verbatim:
+     - Open: `<!-- BEGIN: Living Context (managed by /living-context plugin v2) -->`
+     - Close: `<!-- END: Living Context -->`
 
-2. Update the relevant domain evolution file (e.g., `context/01-backend/evolution.md`)
+2. **Create `.claude/instructions/context-living.md`** from template at `references/instructions/context-living.md.template`. Adapt the table to the project type:
+   - For Web fullstack: include rows for "Nova rota HTTP", "Nova página", "Componente compartilhado novo"
+   - For Backend API: include rows for "Nova rota HTTP", "Migração de schema DB", "Novo evento publicado"
+   - For Mobile: include rows for "Nova tela", "Novo navigation flow", "Novo handler de push notification"
+   - For CLI/Lib: include rows for "Novo comando", "Mudança em API pública (export)", "Novo flag/option"
+   - Always include the universal rows (decisões, gotchas, etc.).
 
-3. If an architectural decision was made, add a new ADR to the relevant `decisions.md`
+3. **Create `.claude/instructions/entry-points.md`** from template. Pre-fill the domain tables with detected file paths (use Phase 1's heuristic results).
 
-4. If data models changed, update the data models file
+4. **Create one concrete rule file per domain** in `.claude/rules/<domain>/`. Naming: `<domain>/<topic>.md` where topic is one of: `conventions.md`, `architecture.md`, `state.md`, etc. — choose based on stack heuristic. Seed content:
+   - **NestJS detected** → `.claude/rules/<backend-domain>/nestjs-conventions.md` with `paths: ["**/*.controller.ts", "**/*.service.ts", "**/*.module.ts"]` and rule body covering DTOs, validation, exception filters.
+   - **Next.js App Router detected** → `.claude/rules/<frontend-domain>/nextjs-app-router.md` with `paths: ["app/**/*.tsx", "app/**/*.ts"]` and rule body covering Server vs Client components, Server Actions.
+   - **Prisma detected** → `.claude/rules/<backend-domain>/prisma-conventions.md` with `paths: ["**/*.ts"]` (narrow if possible) and rule body covering query placement, migration workflow.
+   - **Unknown stack** → `.claude/rules/<domain>/conventions.md` with `paths:` covering main source dirs and empty body (user fills).
 
-5. If a feature was added or completed, update the features tracking file
+## Phase 5 — Hooks (conditional on Q4 answer)
 
-The vault is alive — create, rename, split, or remove files as needed.
-Use Obsidian format: YAML frontmatter, wikilinks `[[]]`, callouts `> [!type]`.
-```
+### If user said YES to hooks
 
-### Phase 5: Populate Initial State
+1. **Copy hook scripts:**
+   - Copy `references/hooks/digest.sh` → `.claude/hooks/digest.sh`
+   - Copy `references/hooks/stop.sh` → `.claude/hooks/stop.sh`
+   - Run `chmod +x .claude/hooks/*.sh`
 
-After creating the structure, fill it with the **current state** of the project:
-- Read existing code and document the current architecture
-- Document existing decisions (even if they were made before the vault)
-- Create initial changelog entry: `[YYYY-MM-DD] Infrastructure: Context vault initialized`
-- Fill features checklist with current status
+2. **Merge into `.claude/settings.json`:**
+   - If file doesn't exist: write template `references/settings.json.snippet` verbatim.
+   - If file exists, parse as JSON. Check for `hooks` key:
+     - **Case A — no `hooks` key:** add the entire `hooks` object from snippet.
+     - **Case B — `hooks` key exists, no `SessionStart`:** add `SessionStart` array from snippet.
+     - **Case C — `SessionStart` exists, no matching `digest.sh` entry:** APPEND our entry to the array.
+     - **Case D — `SessionStart` already contains exact `digest.sh` entry:** no-op (idempotent).
+     - **Case E — conflict (same matcher, different command):** use `AskUserQuestion` to ask whether to (i) append (both hooks run), (ii) skip our entry, (iii) replace theirs. Default: append.
+   - Repeat for `PreCompact`.
+   - DO NOT add `Stop` automatically — leave for user to opt-in via example file.
 
-## File Format Conventions
+3. **Backup before mutating settings.json:** before any in-memory mutation, copy existing `.claude/settings.json` to `.claude/settings.json.bak`. Restore if any error occurs.
 
-All files must use:
+### If user said NO to hooks
 
-### Frontmatter
-```yaml
----
-title: Page Title
-tags:
-  - relevant-tag
-  - domain
-aliases:
-  - Alternate Name
----
-```
+1. Still copy scripts to `.claude/hooks/` (so user can flip later). Chmod +x.
+2. Write `references/settings.example.json` → `.claude/settings.example.json` verbatim.
+3. Print one-line instruction:
+   > "Para ativar os hooks depois: merge `.claude/settings.example.json` em `.claude/settings.json` ou rode `/living-context` de novo respondendo SIM em Q4."
 
-### Wikilinks
-- Internal navigation: `[[path/file|Display Label]]`
-- Section references: `[[file#section-name]]`
-- ADR references: `[[decisions#AD-001]]`
+## Phase 6 — Final seed + report
 
-### Callouts
-```markdown
-> [!important] Title
-> Critical information
+1. **Append first changelog entry** to `context/changelog.md`:
+   ```markdown
+   ## YYYY-MM-DD — Vault inicializado
 
-> [!tip] Convention
-> Best practices
+   - **Tipo:** infra
+   - **Arquivos do vault:** todos (criação inicial)
+   - **Notas:** vault v2 criado via `/living-context`. Hooks: <ativos|inativos>. Domínios: <lista>.
+   ```
+   Replace `YYYY-MM-DD` with today's date (UTC).
 
-> [!warning] Caution
-> Potential issues
+2. **Print summary to user:**
+   - List of files created (count + paths)
+   - Hooks status (active / example-only)
+   - 3 next-step suggestions:
+     1. Commit changes: `git add context/ .claude/ CLAUDE.md && git commit -m "feat: initialize living-context vault"`
+     2. Validate: `/context-status`
+     3. Preencher TODOs em `context/tour.md`, `context/glossary.md`, `context/<domain>/overview.md`
+   - Disclaimer: "Arquivos contêm placeholders TODO que esperam preenchimento manual — o vault não está completo até você preencher esses TODOs."
 
-> [!info] Format
-> Structural guidance
-```
-
-### Language
-Follow the project's language convention. If the project is in Portuguese, use Portuguese for docs. If English, use English. If mixed, follow the user's preference. Code examples inside docs should match the codebase language.
-
-## Maintenance Reminders
-
-When working on a project that already has a living context vault:
-- **Always check** `context/HOME.md` first for orientation
-- **Always update** the vault after making significant changes
-- **Cross-reference** between changelog, evolution, and decisions
-- **Keep features tracking** up to date
-- The vault structure can evolve — add new files/folders as the project grows
+3. **Exit cleanly.** Do not re-run any phase.
