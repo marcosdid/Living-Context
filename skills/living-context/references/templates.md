@@ -39,7 +39,7 @@ Templates are in English here for portability; the skill renders content in PT-B
 | Entender o produto rapidamente        | [tour.md](tour.md)                                        |
 | Saber o que está em curso agora       | [activeContext.md](activeContext.md)                      |
 | Adicionar uma feature em <ÁREA>       | [runbooks/add-feature.md](runbooks/add-feature.md)        |
-| Subir o projeto localmente            | [runbooks/run-locally.md](runbooks/run-locally.md)        |
+| Subir o projeto localmente            | `runbooks/run-locally.md` _(quando criado)_               |
 | Migrar schema do banco                | [adrs/](adrs/) + [<DOMAIN>/environment.md](<DOMAIN>/environment.md) |
 | Saber por que decidimos X             | [adrs/](adrs/) (grep pelo tópico)                         |
 | Traduzir um termo PT ↔ EN ↔ código    | [glossary.md](glossary.md)                                |
@@ -322,7 +322,7 @@ context/
 | [troubleshoot.md](troubleshoot.md) | Diagnosticar bug em produção (quando criado) |
 | [deploy.md](deploy.md) | Deploy para produção (quando criado) |
 | [rollback.md](rollback.md) | Reverter um deploy (quando criado) |
-| [run-locally.md](run-locally.md) | Subir o projeto na máquina local |
+| `run-locally.md` _(quando criado)_ | Subir o projeto na máquina local |
 ```
 
 `runbooks/add-feature.md` (exemplo):
