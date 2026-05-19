@@ -55,7 +55,8 @@ context/
 ├── changelog.md
 ├── adrs/
 │   ├── README.md
-│   └── NNNN-<slug>.md
+│   ├── NNNN-<slug>.md
+│   └── archived/
 ├── runbooks/
 │   ├── README.md
 │   └── *.md
@@ -318,6 +319,7 @@ context/
 | Runbook | Quando usar |
 |---------|-------------|
 | [add-feature.md](add-feature.md) | Adicionar uma feature nova end-to-end |
+| [troubleshoot.md](troubleshoot.md) | Diagnosticar bug em produção (quando criado) |
 | [deploy.md](deploy.md) | Deploy para produção (quando criado) |
 | [rollback.md](rollback.md) | Reverter um deploy (quando criado) |
 | [run-locally.md](run-locally.md) | Subir o projeto na máquina local |
