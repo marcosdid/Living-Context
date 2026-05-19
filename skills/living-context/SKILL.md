@@ -46,9 +46,9 @@ Manual: `/living-context` slash command.
 
    **Q1 — Tipo de projeto.** Options based on detection (always include "Custom (eu defino)" as fallback).
 
-   **Q2 — Domínios principais.** Based on detected folders (e.g., `backend/`, `frontend/`, `mobile/`). Allow multiSelect. Suggest 2-4 domains. Fallback to project-type defaults from spec Section 5.
+   **Q2 — Domínios principais.** Based on detected folders (e.g., `backend/`, `frontend/`, `mobile/`). Allow multiSelect. Suggest 2-4 domains. Fallback to project-type defaults.
 
-   **Q3 — Idioma do vault.** Two options: "PT-BR (default)" and "English". No detection — ask explicitly.
+   **Q3 — Idioma do vault.** Two options: "PT-BR (default)" and "English". No detection — ask explicitly. Record the answer as `VAULT_LANG` (values: `pt-BR` | `en`).
 
    **Q4 — Instalar hooks de injeção automática?** Three options:
    - "Sim (recomendado) — auto-wire em .claude/settings.json"
@@ -63,7 +63,7 @@ Manual: `/living-context` slash command.
 
 5. **Print scaffold plan.** Show the user (do NOT write any files yet):
    - Detected project type, domains, language, hook decision
-   - List of files about to be created (use the inventory from spec Section 9.3 / templates.md numbering)
+   - List of files about to be created (use the inventory from `references/templates.md` numbering)
    - Ask: "Confirma? [s/n]"
 
 6. **Stop if user says no.** Offer to re-run with different decisions.
@@ -85,6 +85,8 @@ Create the skeleton. Files start empty (with frontmatter and section headers onl
    ```
    Plus, for each domain chosen in Q2, create `context/<domain>/` and `.claude/rules/<domain>/`.
 
+   **If Q5 answer was "Vault por sub-projeto + root cross-cutting":** for each detected workspace package (e.g., `apps/<name>`, `packages/<name>`), create the same `context/` tree INSIDE that package's directory. ALSO create a root-level `context/` for cross-cutting decisions. The root vault holds shared ADRs and cross-package runbooks; per-package vaults hold package-specific overview/modules/environment/quality.
+
 2. **Create empty placeholder files** with section headers only:
    - `context/CONTEXT.md` — title + empty "Quero / Vou em" table
    - `context/activeContext.md` — 4 section headers
@@ -96,11 +98,13 @@ Create the skeleton. Files start empty (with frontmatter and section headers onl
    - `context/diagrams/system-overview.md` — mermaid skeleton
    - For each domain: `context/<domain>/{overview,modules,environment,quality}.md`
 
-3. **Verify directory tree** matches the structure in spec Section 5. Use `find context/ -type f | sort`.
+3. **Verify directory tree** matches the tree shown in `references/templates.md` Template 1 (`## Estrutura do vault` section). Use `find context/ -type f | sort`.
 
 ## Phase 3 — Seed content
 
 Read `references/templates.md` for exact format strings. For each file, replace placeholders with detected/derived content.
+
+**Note on `VAULT_LANG`:** if `VAULT_LANG = en`, use the English equivalent of all PT-BR seed content throughout this phase. Templates in `references/templates.md` show PT-BR by default; for EN, translate inline (e.g., "Em foco agora" → "In focus now", "Onboarding em andamento" → "Onboarding in progress", "Decisões recentes" → "Recent decisions", "Próximas etapas" → "Next steps", "Gotchas vivos" → "Live gotchas", etc.).
 
 1. **`tour.md`** — extract product description from README.md (first paragraph), stack from package.json dependencies (top 5 by relevance), onboarding from README "Getting Started" or "Installation" section.
 
@@ -131,9 +135,17 @@ Read `references/templates.md` for exact format strings. For each file, replace 
    3. Adicionar runbook para "rodar localmente" e "deploy".
    ```
 
-6. **`runbooks/README.md`** — list any runbook stubs created (initially just `add-feature.md` from template 8).
+6. **`CONTEXT.md`** — read template 1 from `references/templates.md`. Substitute:
+   - `<ÁREA>` placeholders with actual domain names from Q2 (one row per domain if multiple)
+   - `<DOMAIN>` placeholders with the primary domain chosen
+   - The directory tree under `## Estrutura do vault` with the actual domain folders created (replace `<DOMAIN>/` entries with real domain names)
+   - Write the fully substituted content to `context/CONTEXT.md`.
 
-7. **`adrs/README.md`** — empty ADR index table (or with 0001 if seeded in step 4).
+7. **`runbooks/README.md`** and **`runbooks/add-feature.md`** — create both files from template 8:
+   - Create `context/runbooks/add-feature.md` from template 8's second sub-block (the `runbooks/add-feature.md` example). Substitute `<DOMAIN>` with the primary domain name.
+   - Create/update `context/runbooks/README.md` with the table listing: `add-feature.md` (linked, with description), plus stubs for `deploy.md`, `rollback.md`, `run-locally.md`, `troubleshoot.md` — all marked "(quando criado)" in the "Quando usar" column, matching the table format in template 8's first sub-block.
+
+8. **`adrs/README.md`** — empty ADR index table (or with 0001 if seeded in step 4).
 
 ## Phase 4 — Contract installation
 
@@ -154,7 +166,7 @@ Install the contract in CLAUDE.md and in `.claude/instructions/`.
    - For CLI/Lib: include rows for "Novo comando", "Mudança em API pública (export)", "Novo flag/option"
    - Always include the universal rows (decisões, gotchas, etc.).
 
-3. **Create `.claude/instructions/entry-points.md`** from template. Pre-fill the domain tables with detected file paths (use Phase 1's heuristic results).
+3. **Create `.claude/instructions/entry-points.md`** from `references/instructions/entry-points.md.template`. Pre-fill the domain tables with detected file paths (use Phase 1's heuristic results).
 
 4. **Create one concrete rule file per domain** in `.claude/rules/<domain>/`. Naming: `<domain>/<topic>.md` where topic is one of: `conventions.md`, `architecture.md`, `state.md`, etc. — choose based on stack heuristic. Seed content:
    - **NestJS detected** → `.claude/rules/<backend-domain>/nestjs-conventions.md` with `paths: ["**/*.controller.ts", "**/*.service.ts", "**/*.module.ts"]` and rule body covering DTOs, validation, exception filters.
@@ -179,7 +191,7 @@ Install the contract in CLAUDE.md and in `.claude/instructions/`.
      - **Case C — `SessionStart` exists, no matching `digest.sh` entry:** APPEND our entry to the array.
      - **Case D — `SessionStart` already contains exact `digest.sh` entry:** no-op (idempotent).
      - **Case E — conflict (same matcher, different command):** use `AskUserQuestion` to ask whether to (i) append (both hooks run), (ii) skip our entry, (iii) replace theirs. Default: append.
-   - Repeat for `PreCompact`.
+   - Apply Cases A–E identically for `PreCompact`. Note that an empty-string matcher (PreCompact's default) is a valid Case E trigger (same empty matcher, different command = conflict).
    - DO NOT add `Stop` automatically — leave for user to opt-in via example file.
 
 3. **Backup before mutating settings.json:** before any in-memory mutation, copy existing `.claude/settings.json` to `.claude/settings.json.bak`. Restore if any error occurs.
@@ -196,12 +208,13 @@ Install the contract in CLAUDE.md and in `.claude/instructions/`.
 1. **Append first changelog entry** to `context/changelog.md`:
    ```markdown
    ## YYYY-MM-DD — Vault inicializado
-
+   ```
+   If `VAULT_LANG = en`, use "Vault initialized" as the title instead. Replace `YYYY-MM-DD` with today's date (UTC). Complete the entry:
+   ```markdown
    - **Tipo:** infra
    - **Arquivos do vault:** todos (criação inicial)
    - **Notas:** vault v2 criado via `/living-context`. Hooks: <ativos|inativos>. Domínios: <lista>.
    ```
-   Replace `YYYY-MM-DD` with today's date (UTC).
 
 2. **Print summary to user:**
    - List of files created (count + paths)
