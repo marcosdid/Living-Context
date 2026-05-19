@@ -46,7 +46,9 @@ For each significant diff, consult `.claude/instructions/context-living.md`:
 - For each diff file, infer the change category (new route, schema migration, new module, etc.) — use heuristics on path + diff content.
 - Look up the corresponding vault file(s) in the mapping table.
 
-Output: deduplicated list of vault files that need updates.
+**Fallback for unmapped diffs:** if a diff doesn't match any row in the mapping table, add it to an `unmapped` list (don't silently skip and don't revert to "read all vault files"). In Step 5, present the unmapped list to the user via `AskUserQuestion` with three options: (a) "Pular — só registrar em changelog", (b) "Especificar arquivos do vault manualmente para esta mudança", (c) "Sugerir nova linha em `context-living.md` para este tipo de mudança". The user's choice determines whether this diff contributes to the targeted-read list in Step 4.
+
+Output: deduplicated list of vault files that need updates, plus the `unmapped` list (handled in Step 5).
 
 ### Step 4: Read targeted vault files
 
