@@ -16,4 +16,4 @@ A skill é read-only e produz um relatório estruturado com 10 checks:
 - Arquivos do vault >400 LOC (invariante violado)
 - Identificadores no glossary sem ocorrência no código (drift)
 
-A skill NÃO consserta — apenas reporta com severidade (🚨 broken / ⚠️ stale / ℹ️ informational).
+A skill NÃO conserta — apenas reporta com severidade (🚨 broken / ⚠️ stale / ℹ️ informational).
