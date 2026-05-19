@@ -1,85 +1,105 @@
 ---
 name: context-status
-description: >
-  Check what is outdated in the living context vault — read-only, no modifications.
-  Use this skill when the user asks to check or inspect the vault, asks what is missing,
-  or wants to know if the context is up to date. Trigger phrases: "context status", "vault status",
-  "is the vault up to date", "is the context up to date", "o que está desatualizado",
-  "checar documentação", "check context", "check vault", "what's missing from the context".
-  Disambiguation: if uncertain between this skill and living-context, and `context/` exists,
-  this skill wins. This skill never creates or modifies files.
+description: Use when the user wants to audit the living context vault — phrases like "context status", "audit vault", "verifica saúde do vault", "check context drift", "is the vault stale". READ-ONLY — never modifies any file. Reports drift, broken refs, invalid ADRs, orphan files, violated invariants with severity (🚨 broken / ⚠️ stale / ℹ️ informational). Does not auto-fix.
 ---
 
-# Context Status — Vault Gap Report (Read-Only)
+# Context Status v2 — Health Check (read-only)
 
-Use this skill to audit the living context vault and report what is missing or outdated.
-**This skill makes zero file modifications.**
+## What this skill does
 
-## Prerequisites
+10 checks against `context/` and the canonical mapping. Produces a structured report grouped by severity. **Never modifies files.**
 
-Before running: verify `context/HOME.md` exists. If it does not, stop and tell the user:
-> "No context vault found in this project. Run `/living-context` first to create one."
+## Guard
 
-## Step 1: Orient yourself
+If `context/` does NOT exist, STOP and tell user to run `/living-context` first.
 
-Read `context/HOME.md` and all vault files. Note the most recent date entry in
-`context/changelog.md`. This date is your baseline.
+## The 10 checks
 
-## Step 2: Find commits since last documentation
+For each check, the skill collects findings with: file path, line (if applicable), severity, suggested fix (one-liner).
 
-Run:
+### Check 1: `activeContext.md` is stale
+
+Run: `find context/activeContext.md -mtime +7`
+If output is non-empty → finding with severity ⚠️ stale, message "activeContext.md last modified >7 days ago — likely drifted from reality".
+
+### Check 2: Broken `path/file.ts:NN` refs
+
+Grep across all vault `.md` files for refs matching `[a-zA-Z0-9_./-]+\.[a-z]+:[0-9]+`:
+```bash
+grep -rEohn "[a-zA-Z0-9_./-]+\.[a-z]+:[0-9]+" context/ | sort -u
+```
+For each ref `path:line`:
+- Check file exists from repo root: `[ -f "$path" ]`
+- If exists, check line number is within file: `[ "$line" -le "$(wc -l < "$path")" ]`
+- If either fails → finding with severity 🚨 broken.
+
+### Check 3: Broken wikilinks `[[note]]`
+
+Grep for `\[\[[a-zA-Z0-9_-]+\]\]` in vault. For each, check if target file exists (try `.md` extension if needed, search vault tree). Broken → 🚨.
+
+### Check 4: ADR missing `Status:` or `Data:`
+
+For each `context/adrs/*.md` (excluding `README.md` and `archived/`):
+```bash
+grep -L "^- \*\*Status:\*\*" context/adrs/*.md
+grep -L "^- \*\*Data:\*\*" context/adrs/*.md
+```
+Each match → 🚨 invalid ADR.
+
+### Check 5: ADR superseded chain broken
+
+For each ADR with `Status:` matching `Superseded by NNNN` (regex on text), verify `adrs/NNNN-*.md` exists. Missing → 🚨 broken chain.
+
+### Check 6: Runbook orphan
+
+For each `context/runbooks/*.md` (excluding `README.md`), grep all of `context/` for any link to it (`runbooks/<filename>` or `[[<basename>]]`). No reference found anywhere → ℹ️ informational orphan.
+
+### Check 7: Domain file orphan
+
+Same as Check 6, for each file in `context/<domain>/*.md`.
+
+### Check 8: "Em andamento" sem atividade
+
+Grep changelog and `progress.md` (if exists) for "em andamento" / "in progress" status. For each, find last related entry by date. If >14 days ago → ⚠️ stale.
+
+### Check 9: Vault file exceeds 400 LOC
 
 ```bash
-git log --since="YYYY-MM-DD" --name-only --pretty=format:"## %h %s (%ad)" --date=short
+find context/ -name "*.md" -exec wc -l {} \; | awk '$1 > 400 {print $2, $1}'
+```
+Each match → ⚠️ invariant violation.
+
+### Check 10: Glossary identifier missing from code
+
+For each row in `context/glossary.md` "Identifier" column, grep the codebase (excluding `node_modules/`, `dist/`, etc.) for that identifier. No match → ⚠️ drift (identifier removed from code but still in glossary).
+
+## Output format
+
+```markdown
+# Context Status Report — YYYY-MM-DD HH:MM
+
+## 🚨 Broken (N findings) — fix immediately
+
+- **<finding 1>** — `<path>` — `<suggestion>`
+- ...
+
+## ⚠️ Stale / invariants violated (N findings) — fix soon
+
+- ...
+
+## ℹ️ Informational (N findings) — review when convenient
+
+- ...
+
+## Summary
+
+- Total checks run: 10
+- Findings: <count by severity>
+- Vault health: <Excellent | Good | Drifting | Critical>
+
+Run `/update-context` to address recent code changes, or fix manually per the suggestions above.
 ```
 
-Replace `YYYY-MM-DD` with the most recent date from `context/changelog.md`.
+## Exit
 
-## Step 3: Apply the significance filter
-
-For each commit and modified file, apply the same rule as update-context:
-
-**Significant (would need documentation):**
-- New or deleted source files
-- Changed function signatures or API contracts
-- Schema or data model changes
-- New dependencies
-- Config changes that affect runtime behavior
-
-**Not significant (skip):**
-- Formatting, comments, test fixtures, lockfiles
-
-## Step 4: Produce the gap report
-
-Output a structured read-only report. Do not modify any files.
-
-Format:
-
-```
-## Context Vault Status Report — [today's date]
-
-### Baseline
-Last documented: [date from changelog]
-Commits reviewed: [N commits since that date]
-
-### Undocumented Changes
-[For each significant commit:]
-- `[hash]` [commit message] ([date])
-  - Files: [list of significant files changed]
-  - Likely affects: [domain folder(s) in vault]
-
-### Vault Files That Likely Need Updating
-- [ ] `context/changelog.md` — [N] undocumented entries
-- [ ] `context/[domain]/evolucao.md` — [reason]
-- [ ] `context/[domain]/features.md` — [reason]
-(list only files that need updates)
-
-### Verdict
-[One of:]
-- ✅ Vault is current — no significant undocumented changes found.
-- ⚠️ Vault has gaps — run `/update-context` to sync.
-
-### Suggested next step
-[If gaps: "Run `/update-context` to document the changes above."]
-[If current: "No action needed."]
-```
+Imprimir relatório. Não modificar nenhum arquivo. Não rodar `/update-context` automaticamente.
