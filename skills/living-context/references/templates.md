@@ -72,7 +72,7 @@ context/
 ## Invariantes do vault
 
 1. **≤400 LOC por arquivo** — particione se passar
-2. **Não copie código** — use refs `path/file.ts:42`
+2. **Não copie código** — use refs `path/file.ts:NN`
 3. **Uma decisão por ADR** — superseded vira stub redirecionador
 4. **Atualize JUNTO com a mudança** — não "amanhã"
 5. **Wikilinks/refs precisam estar vivos** — `/context-status` valida
@@ -197,7 +197,7 @@ context/
 
 - **Tipo:** <feat | fix | refactor | infra | docs | decision | gotcha>
 - **Arquivos do vault:** <lista>
-- **Código tocado:** <ex: `src/api/auth.ts:42-58`>
+- **Código tocado:** <ex: `src/api/auth.ts:NN-MM`>
 - **ADR:** [[adrs/000N-<slug>]] (se aplicável)
 - **Notas:** <texto curto>
 
@@ -320,9 +320,9 @@ context/
 | Runbook | Quando usar |
 |---------|-------------|
 | [add-feature.md](add-feature.md) | Adicionar uma feature nova end-to-end |
-| [troubleshoot.md](troubleshoot.md) | Diagnosticar bug em produção (quando criado) |
-| [deploy.md](deploy.md) | Deploy para produção (quando criado) |
-| [rollback.md](rollback.md) | Reverter um deploy (quando criado) |
+| `troubleshoot.md` _(quando criado)_ | Diagnosticar bug em produção |
+| `deploy.md` _(quando criado)_ | Deploy para produção |
+| `rollback.md` _(quando criado)_ | Reverter um deploy |
 | `run-locally.md` _(quando criado)_ | Subir o projeto na máquina local |
 ```
 
@@ -530,7 +530,7 @@ deste CLAUDE.md. Você (AI) sabe MENOS sobre este projeto sem ela do que com.
 ### Regras inegociáveis do vault
 
 1. **≤400 LOC por arquivo.** Passou? Particione.
-2. **Não copie código.** Use refs `path/file.ts:42`.
+2. **Não copie código.** Use refs `path/file.ts:NN`.
 3. **Uma decisão por ADR.** ADR superseded vira stub redirecionador.
 4. **Atualize JUNTO com a mudança, não depois.** "Vou atualizar amanhã"
    é o que faz o vault virar mentira.

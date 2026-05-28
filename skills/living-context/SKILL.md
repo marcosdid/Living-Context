@@ -48,7 +48,7 @@ Manual: `/living-context` slash command.
 
    **Q1 — Tipo de projeto.** Options based on detection (always include "Custom (eu defino)" as fallback).
 
-   **Q2 — Domínios principais.** Based on detected folders (e.g., `backend/`, `frontend/`, `mobile/`). Allow multiSelect. Suggest 2-4 domains. Fallback to project-type defaults.
+   **Q2 — Domínios principais.** Based on detected folders. Allow multiSelect, suggest 2-4 domains. If no domain folders are detected (e.g., a Next.js App Router project with only `app/`, `lib/`, `components/`), fall back to project-type defaults: Web fullstack → `backend`, `frontend`, `domain`; Backend/API → `api`, `domain`, `infra`; Mobile → `mobile`, `backend`, `domain`; CLI/Lib/Plugin → `core`, `cli`, `internals`; Data pipeline → `pipelines`, `models`, `infra`.
 
    **Q3 — Idioma do vault.** Two options: "PT-BR (default)" and "English". No detection — ask explicitly. Record the answer as `VAULT_LANG` (values: `pt-BR` | `en`).
 
@@ -98,6 +98,7 @@ Create the skeleton. Files start empty (with frontmatter and section headers onl
    - `context/adrs/README.md` — title + status legend + empty ADR index
    - `context/runbooks/README.md` — title + empty runbook table
    - `context/diagrams/system-overview.md` — mermaid skeleton
+   - `context/adrs/archived/.gitkeep` — empty placeholder so git tracks the (initially empty) `archived/` dir
    - For each domain: `context/<domain>/{overview,modules,environment,quality}.md`
 
 3. **Verify directory tree** matches the tree shown in `references/templates.md` Template 1 (`## Estrutura do vault` section). Use `find context/ -type f | sort`.
