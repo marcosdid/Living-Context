@@ -4,62 +4,87 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-A Claude Code plugin that ships three skills and three slash commands for creating and maintaining living documentation vaults. There is no build step, no test runner, and no compiled output — the deliverable is the skill files themselves.
+A Claude Code plugin (v2.0.0) that ships three skills and three slash commands for creating and maintaining living documentation vaults. There is no build step, no test runner, and no compiled output — the deliverable is the skill files themselves.
 
 ## Project Structure
 
 ```
-.claude-plugin/plugin.json         # Plugin manifest (name, version, author, repo)
+.claude-plugin/plugin.json                # Plugin manifest (name, version 2.0.0, author, repo)
 commands/
-  living-context.md                # /living-context slash command
-  update-context.md                # /update-context slash command
-  context-status.md                # /context-status slash command
+  living-context.md                       # /living-context slash command (thin wrapper)
+  update-context.md                       # /update-context slash command
+  context-status.md                       # /context-status slash command
 skills/living-context/
-  SKILL.md                         # Create vault (5-phase workflow)
-  references/templates.md          # File templates referenced by SKILL.md (Phase 3)
-skills/update-context/
-  SKILL.md                         # Audit and update an existing vault
-skills/context-status/
-  SKILL.md                         # Read-only vault gap report
-prompt/living-context-prompt.md    # Standalone reusable prompt for non-Claude-Code AI tools
-README.md                          # Installation, usage, and tool compatibility matrix
+  SKILL.md                                # Create vault (6-phase workflow with hook opt-in)
+  references/
+    templates.md                          # 12 vault content templates (CONTEXT, activeContext, ADRs, etc.)
+    hooks/
+      digest.sh                           # Literal fail-open script (SessionStart + PreCompact)
+      stop.sh                             # Literal fail-open script (Stop nag — opt-in dentro do opt-in)
+    instructions/
+      context-living.md.template          # Canonical "what changed → update where" mapping
+      entry-points.md.template            # "Where to find X in code" tables
+    settings.json.snippet                 # JSON merged into project's .claude/settings.json if hooks=yes
+    settings.example.json                 # JSON template printed if hooks=no
+skills/update-context/SKILL.md            # 7-step targeted update flow (reads only mapped vault files)
+skills/context-status/SKILL.md            # 10 read-only health checks
+prompt/living-context-prompt.md           # FROZEN at v1 with v2-redirect header
+README.md                                 # v2 installation, usage, structure, migration guide
+docs/superpowers/
+  specs/                                  # Design specs
+  plans/                                  # Implementation plans
 ```
 
-## How the Plugin Works
+## How the Plugin Works (v2)
 
-1. **`plugin.json`** registers the plugin with the Claude Code harness.
-2. **`SKILL.md`** is the skill body — it is loaded verbatim when a user triggers `living-context`. The frontmatter `description:` field controls when Claude auto-invokes it.
-3. **`commands/*.md`** registers three slash commands (`/living-context`, `/update-context`, `/context-status`). Each is a thin wrapper that delegates to the corresponding skill. Commands give users discoverability via autocomplete and `/help`.
-4. **`references/templates.md`** is a supporting reference that `SKILL.md` explicitly tells Claude to read during Phase 3 (Write the Content). It must stay in sync with `SKILL.md`.
-5. **`skills/update-context/SKILL.md`** and **`skills/context-status/SKILL.md`** are the two additional skills. `update-context` writes; `context-status` is read-only. Both may reference `skills/living-context/references/templates.md` for format consistency.
-6. **`prompt/living-context-prompt.md`** is an independent artifact for users not on Claude Code — it duplicates some logic from `SKILL.md` intentionally.
+1. **`plugin.json`** registers the plugin with the Claude Code harness (version 2.0.0).
+2. **`SKILL.md`** in each skill folder is loaded verbatim when triggered. The frontmatter `description:` field controls auto-invocation (pushy phrasing per Anthropic guidance).
+3. **`commands/*.md`** are thin wrappers — all logic lives in the skill. They give users discoverability via autocomplete and `/help`.
+4. **`references/templates.md`** is loaded by `living-context` Phase 3 to write vault content.
+5. **`references/hooks/*.sh`** are literal scripts copied verbatim to user's `.claude/hooks/` if they opt in during Phase 1. Fail-open by construction (set +e, command guards, exit 0 always).
+6. **`references/instructions/*.template`** are markdown templates copied to user's `.claude/instructions/` in Phase 4. The mapping table in `context-living.md.template` is the canonical "what changed → update where" lookup.
+7. **`references/settings.json.snippet`** is JSON merged into user's `.claude/settings.json` via idempotent strategy (6 cases — see spec Section 8.5).
+8. **`skills/update-context/SKILL.md`** and **`skills/context-status/SKILL.md`** are the two additional skills with disjoint responsibilities (write vs. read-only). They reference `skills/living-context/references/templates.md` for format consistency.
+9. **`prompt/living-context-prompt.md`** is frozen at v1 — it documents itself as legacy at the top via the freeze header.
 
 ## Key Conventions
 
-- **Language**: README and prompt are in Portuguese (pt-BR). `SKILL.md` and `references/templates.md` are in English. Keep this separation.
-- **Skill trigger phrases** are defined in `SKILL.md`'s `description:` frontmatter field. If you add trigger phrases, update them there.
-- **Templates in `references/templates.md`** must remain consistent with the structure described in `SKILL.md` Phases 2–3. If you change the vault structure in one, update the other.
-- **The CLAUDE.md maintenance section template** exists in two places: `SKILL.md` (Phase 4) and `references/templates.md` (last section). Keep them in sync.
-- **Command files** in `commands/*.md` are thin wrappers — all logic lives in the skill. Do not add workflow logic to command files.
-- **Skills `update-context` and `context-status`** share the same "significant change" definition and may cross-reference `skills/living-context/references/templates.md` for entry formats.
+- **Language:** README and `prompt/living-context-prompt.md` are in **PT-BR**. `SKILL.md` files and `references/templates.md` are in **English** (for portability). Vault content generated by `/living-context` defaults to **PT-BR** (user can pick EN in Phase 1).
+- **Skill trigger phrases** are defined in `SKILL.md`'s `description:` frontmatter field. Pushy phrasing — include both English and Portuguese variants.
+- **Templates in `references/templates.md`** must stay consistent with what `SKILL.md` Phases 2–3 produce. If you change vault structure in one, update the other.
+- **The `<!-- BEGIN: Living Context -->` / `<!-- END: Living Context -->` HTML markers** in `CLAUDE.md` template (template 11 in `references/templates.md`) and `SKILL.md` Phase 4 must match exactly — used for idempotent re-insertion.
+- **Hook scripts (`digest.sh`, `stop.sh`)** must remain fail-open: `set +e` at top, every external call guarded (`command -v git`, `[ -f ... ]`), `exit 0` always. **Test**: `LIVING_CONTEXT_VAULT=/nonexistent ./digest.sh; echo $?` must print `0`.
+- **`settings.json` merge logic** in `living-context` Phase 5 must back up the existing file to `settings.json.bak` before any in-memory mutation.
+- **Skills `update-context` and `context-status`** share the same significance filter and may cross-reference `skills/living-context/references/templates.md` and `references/instructions/context-living.md.template` for canonical mappings.
 
 ## Installing / Testing the Plugin Locally
 
 ```bash
 # Install for local testing in Claude Code
-/plugin install ./path/to/this-repo
+/plugin install ./
 
-# Trigger the skill manually
+# Trigger the skill manually in any project
 crie um living context para este projeto
+
+# Validation cobaias (see plan Phase 5):
+# 1. Dogfood — run on this plugin itself
+# 2. Web fullstack — Next.js + Prisma sample
+# 3. Monorepo — Turborepo or pnpm workspaces sample
 ```
 
-There is no automated test suite. Validation is manual: install the plugin, trigger the skill on a sample project, and verify the generated `context/` vault matches the structure in `SKILL.md`.
+There is no automated test suite. Validation is manual via the cobaias above. Critério de sucesso por cobaia: vault gerado bate com spec Section 5 sem intervenção manual além das respostas a `AskUserQuestion`.
 
-## When Modifying the Skill
+## When Modifying the Plugin
 
-- **Adding a new vault file type**: add the template to `references/templates.md` AND document when to create it in `SKILL.md` Phase 2.
-- **Changing maintenance rules**: update Phase 4 in `SKILL.md` AND the CLAUDE.md template in `references/templates.md`.
-- **Adding trigger phrases**: edit the `description:` block in `SKILL.md` frontmatter.
+- **Adding a new vault file type**: add the template to `references/templates.md` AND document when to create it in `skills/living-context/SKILL.md` Phase 2 or 3.
+- **Changing the "what changed → update where" mapping**: update `references/instructions/context-living.md.template`. The skill copies this verbatim.
+- **Adding trigger phrases**: edit the `description:` block in the relevant `SKILL.md`. Be pushy.
 - **Bumping version**: update `version` in `.claude-plugin/plugin.json`.
-- **Changing the "significant change" definition**: update it in both `skills/update-context/SKILL.md` (Step 3) and `skills/context-status/SKILL.md` (Step 3).
+- **Changing the "significant change" definition**: update it in `skills/update-context/SKILL.md` Step 2 AND `skills/context-status/SKILL.md` (Check 8 references it indirectly).
+- **Adding a hook**: add script in `references/hooks/`, add entry in `references/settings.json.snippet`, document in README "Hooks (opt-in)" section, document fail-open contract.
 - **Adding a slash command**: create a `.md` file in `commands/` and a corresponding skill in `skills/`.
+
+## Spec & Plan
+
+- Current spec: `docs/superpowers/specs/2026-05-18-living-context-v2-design.md`
+- Implementation plan: `docs/superpowers/plans/2026-05-18-living-context-v2.md`

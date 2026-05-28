@@ -1,407 +1,596 @@
-# Living Context — File Templates
+# Living-Context v2 — Templates
 
-Use these templates when creating vault files. Adapt language (Portuguese/English) and content to the specific project.
+This file is the canonical source of templates the `living-context` skill writes into a project's vault. Each section below corresponds to a file the skill creates.
+
+Templates are in English here for portability; the skill renders content in PT-BR by default (or EN if the user asks during Phase 1).
+
+## Contents
+
+1. `CONTEXT.md` — intent index ("Quero / Vou em" routing table)
+2. `activeContext.md` — always-present current state (≤150 LOC)
+3. `tour.md` — 1-page product + stack tour
+4. `glossary.md` — PT-BR ↔ EN ↔ code-identifier bridge
+5. `changelog.md` — dated chronological log
+6. `adrs/README.md` — ADR index + template + status legend
+7. `adrs/NNNN-<slug>.md` — single ADR template
+8. `runbooks/README.md` + example runbook
+9. `<domain>/overview.md` + `modules.md` + `environment.md` + `quality.md`
+10. `diagrams/system-overview.md` — mermaid skeleton
+11. `CLAUDE.md` Living Context block (HTML-delimited)
+12. `.claude/rules/<area>/<topic>.md` — area rule with `paths:` frontmatter
 
 ---
 
-## HOME.md
+## 1. `CONTEXT.md` template
+
+````markdown
+# Context Index
+
+> Índice de roteamento do vault — para Claude e para humanos. Sempre comece por
+> `activeContext.md`, depois consulte esta tabela para identificar arquivos
+> relevantes à sua tarefa.
+
+> _Última revisão: YYYY-MM-DD_
+
+## Quero... / Vou em...
+
+| Quero...                              | Vou em                                                    |
+|---------------------------------------|-----------------------------------------------------------|
+| Entender o produto rapidamente        | [tour.md](tour.md)                                        |
+| Saber o que está em curso agora       | [activeContext.md](activeContext.md)                      |
+| Adicionar uma feature em <ÁREA>       | [runbooks/add-feature.md](runbooks/add-feature.md)        |
+| Subir o projeto localmente            | `runbooks/run-locally.md` _(quando criado)_               |
+| Migrar schema do banco                | [adrs/](adrs/) + [<DOMAIN>/environment.md](<DOMAIN>/environment.md) |
+| Saber por que decidimos X             | [adrs/](adrs/) (grep pelo tópico)                         |
+| Traduzir um termo PT ↔ EN ↔ código    | [glossary.md](glossary.md)                                |
+
+## Estrutura do vault
+
+```
+context/
+├── CONTEXT.md          ← você está aqui
+├── activeContext.md
+├── tour.md
+├── glossary.md
+├── changelog.md
+├── adrs/
+│   ├── README.md
+│   ├── NNNN-<slug>.md
+│   └── archived/
+├── runbooks/
+│   ├── README.md
+│   └── *.md
+├── <DOMAIN>/
+│   ├── overview.md
+│   ├── modules.md
+│   ├── environment.md
+│   └── quality.md
+└── diagrams/
+    └── *.md
+```
+
+## Invariantes do vault
+
+1. **≤400 LOC por arquivo** — particione se passar
+2. **Não copie código** — use refs `path/file.ts:NN`
+3. **Uma decisão por ADR** — superseded vira stub redirecionador
+4. **Atualize JUNTO com a mudança** — não "amanhã"
+5. **Wikilinks/refs precisam estar vivos** — `/context-status` valida
+````
+
+## 2. `activeContext.md` template
 
 ```markdown
----
-title: "{PROJECT_NAME} — Home"
-tags:
-  - index
-  - {project-tag}
-aliases:
-  - Home
-  - Início
----
+# Active Context
 
-# {PROJECT_NAME} — Context Vault
+> O que está em curso AGORA. Sempre lido primeiro pelo Claude.
+> Máximo ~150 linhas. Itens >7 dias migram para changelog ou viram ADR.
 
-> [!important] Living Vault
-> This vault is alive and evolves alongside the codebase. Every significant code change
-> triggers mandatory updates here. Consult this vault before making changes and update it after.
+> _Última revisão: YYYY-MM-DD_
 
-## Navigation
+## Em foco agora
 
-### {Domain 1 Name}
-- [[01-domain/structure|Structure & Conventions]]
-- [[01-domain/evolution|Evolution History]]
-- [[01-domain/decisions|Architecture Decisions]]
+- [ ] <Item 1 — descrição curta, link para issue/PR se aplicável>
+- [ ] <Item 2>
+- [ ] <Item 3>
 
-### {Domain 2 Name}
-- [[02-domain/structure|Structure & Conventions]]
-- [[02-domain/evolution|Evolution History]]
-- [[02-domain/decisions|Architecture Decisions]]
+## Decisões recentes (últimos 7 dias)
 
-### {Domain-specific files}
-- [[03-domain/data-models|Data Models]]
-- [[03-domain/business-rules|Business Rules]]
+| Data | Decisão | Status | Próximo passo |
+|------|---------|--------|---------------|
+| YYYY-MM-DD | <descrição> | 🟡 pendente / 🟢 aplicada / 🔄 revisitar | <ação> |
 
-### History & Tracking
-- [[changelog|Changelog]]
-- [[04-features/features|Features Status]]
+## Gotchas vivos
+
+> Workarounds que ainda mordem; pegadinhas em mudanças similares.
+
+- **<gotcha 1>** — `path/file.ts:NN` — <explicação curta>
+- **<gotcha 2>** — <explicação>
+
+## Próximas etapas
+
+1. <Prioridade alta>
+2. <Prioridade média>
+3. <Backlog imediato>
+```
+
+## 3. `tour.md` template
+
+```markdown
+# Project Tour
+
+> 1 página. Para alguém que abriu o repo pela primeira vez.
+> Stack, propósito, onde rodar, onde tocar.
+
+> _Última revisão: YYYY-MM-DD_
+
+## O que é
+
+<2-3 frases descrevendo o produto/projeto, o problema que resolve, e o público-alvo.>
 
 ## Stack
 
-| Layer | Technology |
-|-------|-----------|
-| {Layer 1} | {Tech} |
-| {Layer 2} | {Tech} |
-| {Layer 3} | {Tech} |
+| Camada | Tecnologia | Versão | Por quê |
+|--------|------------|--------|---------|
+| Linguagem | <ex: TypeScript> | <5.x> | <razão curta> |
+| Framework | <ex: Next.js> | <14.x> | <razão> |
+| Banco | <ex: Postgres> | <16> | <razão> |
+| Deploy | <ex: Vercel> | — | <razão> |
 
-## Quick Links
-- Repository: {repo-url}
-- Documentation: {docs-url}
-- CI/CD: {ci-url}
+## Onboarding em 5 minutos
+
+1. `git clone ...`
+2. `<comando para instalar deps>`
+3. `<comando para .env de exemplo>`
+4. `<comando para rodar localmente>`
+5. Abra `<URL>` — você deve ver `<o quê>`.
+
+## Pontos de entrada no código
+
+| Quer mexer em...        | Comece por      |
+|-------------------------|-----------------|
+| Rotas HTTP              | `<path>`        |
+| Modelo de dados         | `<path>`        |
+| UI / componentes        | `<path>`        |
+| Configuração            | `<path>`        |
 ```
 
----
-
-## changelog.md
+## 4. `glossary.md` template
 
 ```markdown
----
-title: Changelog
-tags:
-  - changelog
-  - history
-aliases:
-  - Changes
-  - History
----
+# Glossary
 
+> Ponte entre termos PT-BR (UI/negócio), EN (código/docs internacionais)
+> e identificadores efetivos no código. Atualize a cada renomeação relevante.
+
+> _Última revisão: YYYY-MM-DD_
+
+| PT-BR              | EN                | Identifier no código     | Definição                                  |
+|--------------------|-------------------|--------------------------|--------------------------------------------|
+| <termo>            | <term>            | `class/var/route`        | <1-2 frases>                               |
+| <termo>            | <term>            | `<path/file.ts:NN>`      | <definição>                                |
+
+## Convenções de nomenclatura
+
+- <Convenção 1, ex: "rotas REST em kebab-case, controllers em PascalCase">
+- <Convenção 2>
+
+## Anti-glossário (termos a evitar)
+
+| Termo proibido | Use ao invés | Por quê |
+|----------------|--------------|---------|
+| <termo>        | <substituto> | <razão> |
+```
+
+## 5. `changelog.md` template
+
+```markdown
 # Changelog
 
-> [!info] Format
-> ## [YYYY-MM-DD] Type: Short Description
-> - **Affected files**: list of files
-> - **What changed**: description of what was altered and why
+> Log cronológico do vault. Cada entry referencia: data, tipo, arquivos
+> tocados (vault e/ou código), e ADR se for o caso.
+> **Entradas mais recentes no topo** (prepend, nunca append).
 >
-> **Types**: Feature | Bugfix | Refactor | UI/UX | Infrastructure | Documentation
+> Tipos: feat | fix | refactor | infra | docs | decision | gotcha
+
+## YYYY-MM-DD — <título curto>
+
+- **Tipo:** <feat | fix | refactor | infra | docs | decision | gotcha>
+- **Arquivos do vault:** <lista>
+- **Código tocado:** <ex: `src/api/auth.ts:NN-MM`>
+- **ADR:** [[adrs/000N-<slug>]] (se aplicável)
+- **Notas:** <texto curto>
 
 ---
 
-## [YYYY-MM-DD] Infrastructure: Context vault initialized
+## YYYY-MM-DD — Vault inicializado
 
-- **Affected files**: `context/` (all files)
-- **What changed**: Created living context vault with initial project documentation
+- **Tipo:** infra
+- **Arquivos do vault:** todos (criação inicial)
+- **Notas:** vault v2 criado via `/living-context`.
 ```
 
----
+## 6. `adrs/README.md` template
 
-## structure.md (per domain)
+````markdown
+# Architecture Decision Records
+
+> Uma decisão por arquivo. Numeração sequencial. Status via emoji.
+
+## Legenda de status
+
+- 🟢 **Active** — decisão em vigor
+- 🟡 **Partial** — aplicada parcialmente, ver "Próximos passos"
+- 🔄 **Superseded by NNNN** — substituída por outra ADR
+- ⏸️ **Archived** — não mais relevante (sem substituta)
+
+## Template para nova ADR
 
 ```markdown
----
-title: "Structure — {Domain Name}"
-tags:
-  - {domain-tag}
-  - structure
-aliases:
-  - "{Domain} Structure"
----
+# ADR NNNN — <Título sucinto>
 
-# {Domain Name} — Structure & Conventions
+- **Status:** 🟡 Partial
+- **Data:** YYYY-MM-DD
+- **Tags:** <auth, schema, deploy, ...>
 
-## Stack
+## Contexto
 
-| Component | Technology | Version |
-|-----------|-----------|---------|
-| {Component} | {Tech} | {Ver} |
+<2-4 parágrafos: o problema que motivou a decisão, restrições, premissas.>
 
-## Folder Structure
+## Decisão
 
-```
-{root}/
-├── {folder}/          # {description}
-│   ├── {subfolder}/   # {description}
-│   └── {file}         # {description}
-└── {folder}/          # {description}
-```
+<O que decidimos fazer, em uma frase principal + parágrafos de detalhe.>
 
-## Commands
+## Alternativas consideradas
 
-| Command | Description |
-|---------|------------|
-| `{cmd}` | {what it does} |
+- **<Alternativa 1>** — <por que foi descartada>
+- **<Alternativa 2>** — <por que foi descartada>
 
-> [!tip] Conventions
-> - {Convention 1}
-> - {Convention 2}
-> - {Convention 3}
+## Consequências
 
-## Environment Variables
+**Positivas:**
+- <consequência>
 
-| Variable | Description | Example |
-|----------|------------|---------|
-| `{VAR}` | {desc} | `{example}` |
+**Negativas / riscos aceitos:**
+- <consequência>
+
+**Próximos passos (se status ≠ Active):**
+- <ação>
 ```
 
----
+## ADRs existentes
 
-## evolution.md (per domain)
+| NNNN | Título | Status | Data | Tags |
+|------|--------|--------|------|------|
+| 0001 | <título> | 🟢 | YYYY-MM-DD | <tags> |
+````
+
+## 7. `adrs/NNNN-<slug>.md` template
 
 ```markdown
----
-title: "Evolution — {Domain Name}"
-tags:
-  - {domain-tag}
-  - evolution
-  - history
-aliases:
-  - "{Domain} Evolution"
----
+# ADR NNNN — <Título sucinto>
 
-# {Domain Name} — Evolution
+- **Status:** 🟡 Partial
+- **Data:** YYYY-MM-DD
+- **Tags:** <auth, schema, deploy, ...>
 
-> [!info] Format
-> ## [YYYY-MM-DD] Type: Short Description
-> - **What changed**: detailed description
-> - **Why**: motivation for the change
-> - **Decisions**: [[decisions#AD-XXX]] (if applicable)
-> - **Files affected**: list
+## Contexto
 
----
+<O problema que motivou a decisão. Restrições. Premissas. Stakeholders.>
+
+## Decisão
+
+<Decisão principal em 1 frase, depois detalhes.>
+
+## Alternativas consideradas
+
+- **<Alternativa 1>** — <descrição curta> — _Descartada porque: <razão>._
+- **<Alternativa 2>** — <descrição curta> — _Descartada porque: <razão>._
+
+## Consequências
+
+**Positivas:**
+- <impacto positivo>
+
+**Negativas / riscos aceitos:**
+- <impacto negativo>
+
+**Próximos passos (se aplicável):**
+- <ação concreta>
+
+## Referências
+
+- Código relevante: `<path/file.ts:NN>`
+- ADRs relacionados: [[NNNN-<slug>]]
+- Discussão externa: <link, se houver>
 ```
 
----
+## 8. `runbooks/README.md` + example
 
-## decisions.md (per domain — ADRs)
+`runbooks/README.md`:
 
 ```markdown
----
-title: "Architecture Decisions — {Domain Name}"
-tags:
-  - {domain-tag}
-  - adr
-  - architecture
-aliases:
-  - "{Domain} ADRs"
----
+# Runbooks
 
-# Architecture Decisions — {Domain Name}
+> Procedimentos passo-a-passo. Um runbook = um objetivo executável.
+> Diferença vs. ADR: runbook é "como fazer", ADR é "por que escolhemos".
 
-> [!info] Format
-> Each decision is numbered (AD-001, AD-002...) and includes:
-> Date, Context, Decision, and Consequence.
+## Lista de runbooks
 
----
-
-### AD-001 — {Decision Title}
-
-- **Date**: YYYY-MM-DD
-- **Context**: {What problem or situation prompted this decision?}
-- **Decision**: {What was decided and how?}
-- **Consequence**: {What are the trade-offs, implications, and follow-ups?}
-
-> [!warning] {Optional warning about this decision}
-> {Details}
+| Runbook | Quando usar |
+|---------|-------------|
+| [add-feature.md](add-feature.md) | Adicionar uma feature nova end-to-end |
+| `troubleshoot.md` _(quando criado)_ | Diagnosticar bug em produção |
+| `deploy.md` _(quando criado)_ | Deploy para produção |
+| `rollback.md` _(quando criado)_ | Reverter um deploy |
+| `run-locally.md` _(quando criado)_ | Subir o projeto na máquina local |
 ```
 
----
-
-## features.md
+`runbooks/add-feature.md` (exemplo):
 
 ```markdown
----
-title: Features Status
-tags:
-  - features
-  - roadmap
-aliases:
-  - Feature Tracking
-  - Status
----
+# Runbook — Adicionar feature nova
 
-# Features — Implementation Status
+> Procedimento end-to-end para uma feature que toca backend + frontend.
+> Ajuste conforme o tipo de projeto.
 
-> [!tip] Usage
-> Check items as they are completed. Add new items as they are planned.
+> _Última revisão: YYYY-MM-DD_
 
-## {Module/Area 1}
+## Pré-requisitos
 
-- [x] {Completed feature}
-- [x] {Completed feature}
-- [ ] {Planned feature}
-- [ ] {Planned feature}
+- Branch criada a partir de `main` atualizada
+- Issue/spec definindo o escopo
 
-## {Module/Area 2}
+## Passos
 
-- [ ] {Planned feature}
-- [ ] {Planned feature}
+1. **Defina o contrato.** Atualize `<DOMAIN>/modules.md` com o novo endpoint/comando/evento.
+2. **Crie ADR** se a feature introduz padrão arquitetural novo.
+3. **Implemente backend** seguindo regras em `.claude/rules/backend/`.
+4. **Implemente frontend** seguindo regras em `.claude/rules/frontend/`.
+5. **Atualize `glossary.md`** com novos identificadores.
+6. **Atualize `activeContext.md`** marcando a feature como "em foco".
+7. **Adicione entrada em `changelog.md`** com tipo `feat`.
+8. **Rode `/context-status`** para validar invariantes.
 
----
+## Pontos de atenção
 
-## Roadmap
-
-> [!todo] Upcoming
-> - {Future initiative 1}
-> - {Future initiative 2}
+- <gotcha conhecido 1>
+- <gotcha conhecido 2>
 ```
 
----
+## 9. `<domain>/*.md` templates
 
-## data-models.md (if applicable)
+`<domain>/overview.md`:
 
 ```markdown
----
-title: Data Models
-tags:
-  - domain
-  - data
-  - models
-aliases:
-  - Schema
-  - ERD
----
+# <Domain> — Overview
 
-# Data Models
+> Visão geral do domínio. Para alguém que nunca tocou aqui.
 
-## Entity Relationship Diagram
+> _Última revisão: YYYY-MM-DD_
+
+## Propósito
+
+<2-3 frases: o que este domínio cobre, o que NÃO cobre.>
+
+## Boundaries
+
+- **Pertence ao domínio:** <responsabilidades>
+- **Fora do escopo:** <o que é de outro domínio>
+
+## Mapa rápido
+
+| Conceito | Onde mora | Doc |
+|----------|-----------|-----|
+| <conceito> | `<path>` | [modules.md](modules.md) |
+```
+
+`<domain>/modules.md`:
+
+```markdown
+# <Domain> — Modules
+
+> Lista os módulos/serviços/componentes do domínio com responsabilidades e interfaces.
+
+> _Última revisão: YYYY-MM-DD_
+
+## Módulos
+
+### `<module-name>`
+
+- **Path:** `<path/file.ts>`
+- **Responsabilidade:** <1 frase>
+- **Interfaces públicas:** `<funções/classes/rotas exportadas>`
+- **Depende de:** <outros módulos>
+```
+
+`<domain>/environment.md`:
+
+```markdown
+# <Domain> — Environment
+
+> Setup do domínio: env vars, comandos, infraestrutura local.
+
+> _Última revisão: YYYY-MM-DD_
+
+## Variáveis de ambiente
+
+| Var | Obrigatória? | Default | Descrição |
+|-----|--------------|---------|-----------|
+| `VAR_NAME` | sim/não | <valor> | <descrição> |
+
+## Comandos úteis
+
+| Objetivo | Comando |
+|----------|---------|
+| Rodar testes | `<comando>` |
+| Rodar em watch | `<comando>` |
+| Build de prod | `<comando>` |
+
+## Dependências externas
+
+- <serviço, ex: Redis para cache>
+```
+
+`<domain>/quality.md`:
+
+```markdown
+# <Domain> — Quality
+
+> Padrões de qualidade específicos deste domínio: testes, lint, métricas.
+
+> _Última revisão: YYYY-MM-DD_
+
+## Testes
+
+- **Strategy:** <ex: integration por rota, unit em domain layer>
+- **Coverage alvo:** <%>
+- **Como rodar:** `<comando>`
+
+## Lint / Format
+
+- **Tools:** <ex: ESLint + Prettier>
+- **Comandos:** `<comando>`
+
+## Métricas de prod
+
+- <métrica, onde monitorar>
+```
+
+## 10. `diagrams/system-overview.md` template
+
+````markdown
+# System Overview
+
+> Diagrama em mermaid do fluxo macro do sistema.
+
+> _Última revisão: YYYY-MM-DD_
 
 ```mermaid
-erDiagram
-    {ENTITY_A} ||--o{ {ENTITY_B} : "{relationship}"
-    {ENTITY_A} {
-        int id PK
-        string name
-        datetime created_at
-    }
-    {ENTITY_B} {
-        int id PK
-        int entity_a_id FK
-        string value
-    }
+flowchart LR
+    User[User] -->|HTTPS| API[API Layer]
+    API -->|reads/writes| DB[(Database)]
+    API -->|publishes| Queue[Event Queue]
+    Queue -->|consumes| Worker[Worker]
+    Worker -->|reads/writes| DB
 ```
 
-## {Entity A}
+## Componentes principais
 
-| Field | Type | Description |
-|-------|------|------------|
-| `id` | int | Primary key |
-| `name` | string | {description} |
+| Componente | Responsabilidade | Doc |
+|------------|------------------|-----|
+| API Layer | <responsabilidade> | [<DOMAIN>/modules.md](<DOMAIN>/modules.md) |
+| Database | <responsabilidade> | [<DOMAIN>/environment.md](<DOMAIN>/environment.md) |
+| Worker | <responsabilidade> | [<DOMAIN>/modules.md](<DOMAIN>/modules.md) |
+````
 
-> [!note] {Important note about this model}
-> {Details}
-```
+## 11. `CLAUDE.md` Living Context block
 
+The skill writes this block between HTML markers so it can be re-located and replaced idempotently:
+
+````markdown
+<!-- BEGIN: Living Context (managed by /living-context plugin v2) -->
+## Living Context
+
+A pasta `context/` é o **segundo cérebro** do projeto — uma extensão viva
+deste CLAUDE.md. Você (AI) sabe MENOS sobre este projeto sem ela do que com.
+
+### Antes de iniciar qualquer alteração não-trivial
+
+1. **Leia `context/activeContext.md`** — SEMPRE. É o estado atual.
+2. **Consulte `context/CONTEXT.md`** — tabela "Quero / Vou em" — para
+   identificar os arquivos do vault relevantes à tarefa.
+3. **Use a Tabela de Roteiro** abaixo se a tarefa casar com um dos tipos.
+
+### Após qualquer alteração significativa
+
+1. **Consulte `@.claude/instructions/context-living.md`** — lookup
+   "o que mudou → atualizar onde". Não raciocine; consulte.
+2. **Atualize `context/activeContext.md`** com o foco/decisão/gotcha.
+3. **Crie ADR** em `context/adrs/NNNN-<slug>.md` se foi decisão arquitetural.
+4. **Adicione entrada** em `context/changelog.md` (data, tipo, link).
+5. **Evicte** itens >7 dias de `activeContext.md` para o changelog.
+
+### Significance filter
+
+**Atualize o vault quando:**
+- Arquivo novo, deletado, ou movido
+- Mudança em signature pública (export, interface, rota)
+- Mudança em schema (DB, API contract, evento)
+- Decisão arquitetural ou de stack
+- Bug que revelou gotcha não-documentado
+- Renomeação de identificador relevante (glossary)
+
+**NÃO atualize o vault para:**
+- Formatação, lint, rename interno sem export
+- Testes sem mudar lógica
+- Lockfile, bump de dep sem breaking
+- Comentários, typos
+
+### Regras inegociáveis do vault
+
+1. **≤400 LOC por arquivo.** Passou? Particione.
+2. **Não copie código.** Use refs `path/file.ts:NN`.
+3. **Uma decisão por ADR.** ADR superseded vira stub redirecionador.
+4. **Atualize JUNTO com a mudança, não depois.** "Vou atualizar amanhã"
+   é o que faz o vault virar mentira.
+5. **Refs/wikilinks precisam estar vivas.** `/context-status` valida.
+
+### Tabela de Roteiro (ordem de leitura por tipo de tarefa)
+
+| Tarefa                          | Leia nesta ordem                                                                |
+|---------------------------------|---------------------------------------------------------------------------------|
+| Bug fix em <área>               | activeContext → runbooks/troubleshoot.md → <área>/overview.md → adrs/ (grep)    |
+| Nova feature                    | activeContext → runbooks/add-feature.md → <área-alvo>/modules.md                |
+| Refactor estrutural             | activeContext → adrs/ (todos ativos da área) → <área>/overview.md → glossary.md |
+| Migração de schema              | activeContext → adrs/ → <área>/environment.md → glossary.md                     |
+| Deploy / rollback               | runbooks/deploy.md OU runbooks/rollback.md → activeContext                      |
+| Onboarding ("o que é isso?")    | tour.md → CONTEXT.md → activeContext                                            |
+| Decisão arquitetural nova       | adrs/README.md (template) → activeContext (registrar) → criar 000N-<slug>.md    |
+| Renomear identificador público  | glossary.md → grep refs no vault → atualizar refs path:line                     |
+
+### Imports
+
+@.claude/instructions/context-living.md
+@.claude/instructions/entry-points.md
+
+<!-- END: Living Context -->
+````
+
+## 12. `.claude/rules/<area>/<topic>.md` template
+
+Rule files use frontmatter `paths:` so Claude Code auto-loads them when editing matching files. The skill creates 1 concrete file per detected domain, with heuristic seed content.
+
+````markdown
+---
+paths:
+  - "<glob 1, ex: src/backend/**/*.ts>"
+  - "<glob 2, ex: backend/**/*.controller.ts>"
+description: <Convenções de uma frase>
 ---
 
-## business-rules.md (if applicable)
+# Rules — <Area> / <Topic>
 
-```markdown
----
-title: Business Rules
-tags:
-  - domain
-  - rules
-  - business
-aliases:
-  - Domain Rules
----
+> Auto-load quando Claude edita arquivos casando os patterns acima.
 
-# Business Rules
+## Convenções
 
-## {Domain Area 1}
+- <Convenção 1 — específica do domínio>
+- <Convenção 2>
 
-### {Rule Category}
+## Anti-patterns
 
-- {Rule 1}
-- {Rule 2}
+- <O que NÃO fazer, com motivo>
 
-> [!example] Example
-> {Concrete example of the rule in action}
+## Refs no código
 
-### {Rule Category 2}
+- Boa implementação: `<path/file.ts:NN>`
+- Anti-pattern (histórico): `<path/file.ts:NN>` (NÃO copie esse estilo)
+````
 
-- {Rule 1}
-- {Rule 2}
+### Seeds heurísticos por stack detectada
 
-> [!important] Critical Rule
-> {A rule that must never be violated}
-```
-
----
-
-## CLAUDE.md Maintenance Section Template
-
-Add this to the project root CLAUDE.md:
-
-```markdown
-## Living Context — Vault as Second Brain
-
-The `context/` vault is your **second brain** for this project. It is the authoritative source
-of knowledge about architecture, decisions, history, and current state. You — the AI — know less
-about this project without it. Future sessions and future developers depend on it being accurate.
-
-> [!important] Two hard rules — no exceptions
->
-> **RULE 1 — Read before working:** Before starting any non-trivial task, read `context/HOME.md`.
-> If working in a specific domain, also read that domain's `estrutura.md` and `evolucao.md`.
-> Do this even if you think you already know the project. The vault may have changed.
->
-> **RULE 2 — Write after changing:** After any significant code change, update the vault.
-> This is not optional. Skipping this degrades the vault for every session that comes after.
-
-### What counts as a significant change (triggers RULE 2)
-
-Update the vault after: new or deleted source files, changed function signatures or API contracts,
-schema/model changes, new dependencies, config changes that affect behavior.
-
-Skip for: formatting fixes, comment edits, test fixture changes, lockfile updates.
-
-### Update checklist (RULE 2 procedure)
-
-1. Update `context/changelog.md`:
-   - Date: `[YYYY-MM-DD]`
-   - Type: Feature | Bugfix | Refactor | UI/UX | Infrastructure | Documentation
-   - Affected files
-   - What changed and why
-
-2. Update the relevant domain evolution file:
-   {list each domain folder and when to update it}
-
-3. If an architectural decision was made, add a new ADR to the relevant `decisions.md`
-
-4. If data models/schemas changed, update `context/{path}/data-models.md`
-
-5. If a feature was added or completed, update `context/{path}/features.md`
-
-The vault is alive — create, rename, split, or remove files as needed.
-Use Obsidian format: YAML frontmatter, wikilinks `[[]]`, callouts `> [!type]`.
-```
-
----
-
-## .obsidian/app.json
-
-```json
-{
-  "showLineNumber": true,
-  "strictLineBreaks": true,
-  "showFrontmatter": false
-}
-```
-
-## .obsidian/core-plugins.json
-
-```json
-[
-  "file-explorer",
-  "global-search",
-  "switcher",
-  "graph",
-  "backlink",
-  "outgoing-link",
-  "tag-pane",
-  "properties",
-  "page-preview",
-  "templates",
-  "command-palette",
-  "outline",
-  "word-count",
-  "file-recovery"
-]
-```
+- **NestJS detectado** → seed regras para: controllers usam `@Controller`, DTOs via `class-validator`, services injetados via `@Injectable`, exceptions via filters
+- **Next.js App Router detectado** → seed regras para: Server Components default, Client Components com `"use client"` no topo, Server Actions em arquivos `actions.ts`
+- **Prisma detectado** → seed regras para: queries em service layer, nunca em controller, migrations sempre via `prisma migrate dev` em local
+- **Stack desconhecida** → seed genérico apenas com cabeçalhos vazios

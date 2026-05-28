@@ -1,0 +1,33 @@
+{
+  "_comment_1": "Living Context hooks — opt-in.",
+  "_comment_2": "Para ativar: merge este arquivo em .claude/settings.json,",
+  "_comment_3": "ou rode /living-context novamente respondendo SIM aos hooks.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|compact",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/digest.sh" }
+        ]
+      }
+    ],
+    "_comment_PreCompact": "Sobrevive à compactação automática. Recomendado.",
+    "PreCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/digest.sh" }
+        ]
+      }
+    ],
+    "_comment_Stop": "Nag opcional ao fim da sessão. Descomente para ativar.",
+    "_Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/stop.sh" }
+        ]
+      }
+    ]
+  }
+}

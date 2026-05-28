@@ -1,7 +1,7 @@
 {
   "name": "living-context",
   "description": "Create and maintain a living context vault for any project — an evolving documentation system that stays synchronized with code changes. Works for any project type.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": {
     "name": "Marcosdid"
   },

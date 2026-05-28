@@ -1,3 +1,14 @@
+> **Nota (2026-05-18):** Este prompt corresponde à v1 do Living-Context.
+> A v2 (lançada 2026-05-18) está disponível **apenas como plugin do Claude Code**
+> — veja [README.md](../README.md#instalação). Este arquivo permanece como
+> artefato de v1 para usuários que não podem instalar o plugin.
+>
+> A v2 introduz hooks de injeção automática, regras com `paths:` frontmatter,
+> e um sistema de mapping "o que mudou → atualizar onde" que **não podem
+> ser portados para um prompt prosa-only**.
+
+---
+
 # Living Context — Prompt Reutilizável para Qualquer IA
 
 > **O que é isso?** Um prompt que você pode colar em qualquer assistente de IA (ChatGPT, Gemini, Copilot, Claude, etc.) para criar e manter um "context vault" — um sistema de documentação vivo que evolui junto com o código do seu projeto.
