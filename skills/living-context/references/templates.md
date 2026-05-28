@@ -189,6 +189,7 @@ context/
 
 > Log cronológico do vault. Cada entry referencia: data, tipo, arquivos
 > tocados (vault e/ou código), e ADR se for o caso.
+> **Entradas mais recentes no topo** (prepend, nunca append).
 >
 > Tipos: feat | fix | refactor | infra | docs | decision | gotcha
 

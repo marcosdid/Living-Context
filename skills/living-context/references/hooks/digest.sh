@@ -14,8 +14,8 @@ if [ -f "$VAULT/activeContext.md" ]; then
 fi
 
 if [ -f "$VAULT/changelog.md" ]; then
-  echo "===== $VAULT/changelog.md (últimas 15 linhas) ====="
-  tail -n 15 "$VAULT/changelog.md" 2>/dev/null
+  echo "===== $VAULT/changelog.md (entradas mais recentes) ====="
+  sed -n '/^## /,$p' "$VAULT/changelog.md" 2>/dev/null | head -n 20
   echo ""
 fi
 

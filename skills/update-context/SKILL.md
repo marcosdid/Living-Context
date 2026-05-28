@@ -76,7 +76,7 @@ Use `AskUserQuestion` per file with options: "Aplicar", "Pular", "Editar manualm
 
 For each confirmed diff:
 1. Apply via `Edit` tool.
-2. Append entry to `context/changelog.md`:
+2. **Prepend** entry to the top of `context/changelog.md` (newest-first — keeps Step 1's "first `## YYYY-MM-DD` heading" baseline correct on the next run):
    ```markdown
    ## YYYY-MM-DD — <título derivado do diff>
 

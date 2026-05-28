@@ -895,8 +895,8 @@ if [ -f "$VAULT/activeContext.md" ]; then
 fi
 
 if [ -f "$VAULT/changelog.md" ]; then
-  echo "===== $VAULT/changelog.md (últimas 15 linhas) ====="
-  tail -n 15 "$VAULT/changelog.md" 2>/dev/null
+  echo "===== $VAULT/changelog.md (entradas mais recentes) ====="
+  sed -n '/^## /,$p' "$VAULT/changelog.md" 2>/dev/null | head -n 20
   echo ""
 fi
 
@@ -1902,7 +1902,7 @@ A v2 só está disponível como plugin do Claude Code. O arquivo `prompt/living-
 
 Na Fase 1 da skill, você é perguntado se quer instalar hooks. Se sim:
 
-- **`SessionStart`** + **`PreCompact`**: rodam `digest.sh` que imprime `activeContext.md`, últimas 15 linhas do changelog, e `git status` — output vai pro contexto do Claude.
+- **`SessionStart`** + **`PreCompact`**: rodam `digest.sh` que imprime `activeContext.md`, as entradas mais recentes do changelog (topo, newest-first), e `git status` — output vai pro contexto do Claude.
 - **`Stop`**: não é instalado por default mesmo com opt-in (nag opcional via `settings.example.json`).
 
 Todos os hooks são **fail-open**: erro no script → stdout vazio → sessão segue normal. Vars de ambiente:

@@ -293,7 +293,7 @@ deste CLAUDE.md. Você (AI) sabe MENOS sobre este projeto sem ela do que com.
                        → produz lista de SOMENTE os arquivos do vault que precisam mudar
 4. Read targeted     → lê APENAS esses arquivos (NÃO "todos os vault files" como v1)
 5. Propose diffs     → mostra diff por arquivo do vault; usuário confirma/revisa
-6. Apply             → escreve updates + append changelog + bump activeContext.md
+6. Apply             → escreve updates + prepend changelog (newest-first) + bump activeContext.md
                        + se detectar decisão arquitetural (mudança em schema, signature
                          pública, troca de lib core, novo padrão arquitetural), pergunta
                          ao usuário (`AskUserQuestion`) se deve criar ADR; se sim, cria
@@ -350,8 +350,8 @@ if [ -f "$VAULT/activeContext.md" ]; then
 fi
 
 if [ -f "$VAULT/changelog.md" ]; then
-  echo "===== $VAULT/changelog.md (últimas 15 linhas) ====="
-  tail -n 15 "$VAULT/changelog.md" 2>/dev/null
+  echo "===== $VAULT/changelog.md (entradas mais recentes) ====="
+  sed -n '/^## /,$p' "$VAULT/changelog.md" 2>/dev/null | head -n 20
   echo ""
 fi
 

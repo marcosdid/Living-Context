@@ -24,9 +24,9 @@ If output is non-empty → finding with severity ⚠️ stale, message "activeCo
 
 ### Check 2: Broken `path/file.ts:NN` refs
 
-Grep across all vault `.md` files for refs matching `[a-zA-Z0-9_./-]+\.[a-z]+:[0-9]+`:
+Grep across all vault `.md` files for code refs. A real ref has a path with at least one `/` segment, a known source/config extension, and a line number — the `/` requirement avoids matching `host.tld:port` URLs (e.g. `example.com:80`) as broken refs:
 ```bash
-grep -rEohn "[a-zA-Z0-9_./-]+\.[a-z]+:[0-9]+" context/ | sort -u
+grep -rEohn "([A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|kt|kts|swift|java|rb|php|c|cc|cpp|h|hpp|cs|scala|sql|ya?ml|json|toml|sh|md):[0-9]+" context/ | sort -u
 ```
 For each ref `path:line`:
 - Check file exists from repo root: `[ -f "$path" ]`
@@ -39,12 +39,15 @@ Grep for `\[\[[a-zA-Z0-9_-]+\]\]` in vault. For each, check if target file exist
 
 ### Check 4: ADR missing `Status:` or `Data:`
 
-For each `context/adrs/*.md` (excluding `README.md` and `archived/`):
+For each `context/adrs/*.md` except `README.md` (the `*.md` glob does not recurse into `archived/`). The README is the ADR index/legend and legitimately has no `Status:`/`Data:` bullet, so it must be skipped or it produces a false 🚨 on every vault:
 ```bash
-grep -L "^- \*\*Status:\*\*" context/adrs/*.md
-grep -L "^- \*\*Data:\*\*" context/adrs/*.md
+for f in context/adrs/*.md; do
+  [ "$(basename "$f")" = "README.md" ] && continue
+  grep -q "^- \*\*Status:\*\*" "$f" || echo "$f: missing Status"
+  grep -q "^- \*\*Data:\*\*"   "$f" || echo "$f: missing Data"
+done
 ```
-Each match → 🚨 invalid ADR.
+Each printed file → 🚨 invalid ADR.
 
 ### Check 5: ADR superseded chain broken
 

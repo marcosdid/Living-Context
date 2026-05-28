@@ -27,6 +27,8 @@ Manual: `/living-context` slash command.
 
 ## Phase 1 — Discovery + decisions
 
+> **Plan mode check (do this first).** If the session is in plan mode, do NOT write any files. Run discovery (steps 1–4), present the scaffold plan (step 5), and defer the writing phases (2–6) until the user exits plan mode. The vault is created only after ExitPlan.
+
 1. **Scan the project root.** Read top-level files: `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pubspec.yaml`, `Gemfile`, `composer.json`, `mix.exs`, `*.csproj`, `pom.xml`, `build.gradle`, plus `README.md` if present. Do NOT recursively scan source code in this phase — stay shallow.
 
 2. **Detect project type heuristically:**
@@ -183,18 +185,17 @@ Install the contract in CLAUDE.md and in `.claude/instructions/`.
    - Copy `references/hooks/stop.sh` → `.claude/hooks/stop.sh`
    - Run `chmod +x .claude/hooks/*.sh`
 
-2. **Merge into `.claude/settings.json`:**
-   - If file doesn't exist: write template `references/settings.json.snippet` verbatim.
-   - If file exists, parse as JSON. Check for `hooks` key:
-     - **Case A — no `hooks` key:** add the entire `hooks` object from snippet.
-     - **Case B — `hooks` key exists, no `SessionStart`:** add `SessionStart` array from snippet.
-     - **Case C — `SessionStart` exists, no matching `digest.sh` entry:** APPEND our entry to the array.
-     - **Case D — `SessionStart` already contains exact `digest.sh` entry:** no-op (idempotent).
-     - **Case E — conflict (same matcher, different command):** use `AskUserQuestion` to ask whether to (i) append (both hooks run), (ii) skip our entry, (iii) replace theirs. Default: append.
-   - Apply Cases A–E identically for `PreCompact`. Note that an empty-string matcher (PreCompact's default) is a valid Case E trigger (same empty matcher, different command = conflict).
-   - DO NOT add `Stop` automatically — leave for user to opt-in via example file.
+2. **Backup BEFORE any mutation:** if `.claude/settings.json` exists, copy it to `.claude/settings.json.bak` before reading or mutating it. This must run before the merge in step 3. Restore from `.bak` if any error occurs during the merge.
 
-3. **Backup before mutating settings.json:** before any in-memory mutation, copy existing `.claude/settings.json` to `.claude/settings.json.bak`. Restore if any error occurs.
+3. **Merge into `.claude/settings.json`** (idempotent — 6 cases, matching spec Section 8.5). Parse the existing file as JSON, then:
+   - **Case 1 — file doesn't exist:** write template `references/settings.json.snippet` verbatim (nothing to back up).
+   - **Case 2 — no `hooks` key:** add the entire `hooks` object from snippet.
+   - **Case 3 — `hooks` key exists, no `SessionStart`:** add `SessionStart` array from snippet.
+   - **Case 4 — `SessionStart` exists, no matching `digest.sh` entry:** APPEND our entry to the array.
+   - **Case 5 — `SessionStart` already contains exact `digest.sh` entry:** no-op (idempotent).
+   - **Case 6 — conflict (same matcher, different command):** use `AskUserQuestion` to ask whether to (i) append (both hooks run), (ii) skip our entry, (iii) replace theirs. Default: append.
+   - Apply Cases 2–6 identically for `PreCompact`. Note that an empty-string matcher (PreCompact's default) is a valid Case 6 trigger (same empty matcher, different command = conflict).
+   - DO NOT add `Stop` automatically — leave for user to opt-in via example file.
 
 ### If user said NO to hooks
 
@@ -205,7 +206,7 @@ Install the contract in CLAUDE.md and in `.claude/instructions/`.
 
 ## Phase 6 — Final seed + report
 
-1. **Append first changelog entry** to `context/changelog.md`:
+1. **Write the first changelog entry** to `context/changelog.md`:
    ```markdown
    ## YYYY-MM-DD — Vault inicializado
    ```
