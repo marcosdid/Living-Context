@@ -1,0 +1,20 @@
+{
+  "name": "living-context",
+  "description": "Living Context — vault de documentacao viva sincronizado com o codigo (marketplace single-plugin).",
+  "owner": {
+    "name": "Marcosdid",
+    "url": "https://github.com/marcosdid/Living-Context"
+  },
+  "plugins": [
+    {
+      "name": "living-context",
+      "description": "Create and maintain a living context vault for any project — an evolving documentation system that stays synchronized with code changes. Works for any project type.",
+      "version": "2.0.0",
+      "source": "./",
+      "author": { "name": "Marcosdid" },
+      "homepage": "https://github.com/marcosdid/Living-Context",
+      "repository": "https://github.com/marcosdid/Living-Context",
+      "keywords": ["context", "documentation", "obsidian", "living-docs", "vault", "knowledge-base"]
+    }
+  ]
+}
